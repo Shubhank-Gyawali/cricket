@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0a4a2e" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>Cricket Points Calculator</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  :root {
+    --green-dark:  #0a4a2e;
+    --green-mid:   #1a7a4a;
+    --green-light: #2db86e;
+    --green-pale:  #e6f7ee;
+    --cream:       #faf8f3;
+    --ink:         #1a1a18;
+    --ink-mid:     #4a4a46;
+    --ink-light:   #8a8a84;
+    --amber:       #d97b0a;
+    --amber-pale:  #fff4e0;
+    --red:         #c0392b;
+    --red-pale:    #fdecea;
+    --win:         #0a6632;
+    --win-pale:    #d4f0e2;
+    --lose-pale:   #fdecea;
+    --border:      #ddd9ce;
+    --radius:      10px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 0 0 60px;
+    overflow-x: hidden;
+    width: 100%;
+  }
+
+  header {
+    background: var(--green-dark);
+    color: #fff;
+    padding: 28px 24px 24px;
+    padding-top: max(28px, env(safe-area-inset-top));
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: -40px; left: 50%; transform: translateX(-50%);
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    border: 40px solid rgba(255,255,255,0.04);
+  }
+  .header-badge {
+    display: inline-block;
+    background: var(--green-light);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+  }
+  header h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 6px; }
+  header p  { font-size: 14px; color: rgba(255,255,255,0.65); }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 0 16px;
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+
+  .step {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-top: 20px;
+    overflow: hidden;
+  }
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .step-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--green-dark);
+    color: #fff;
+    font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-title { font-size: 15px; font-weight: 600; }
+  .step-body  { padding: 18px; }
+
+  /* Pill toggles */
+  .pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    padding: 10px 16px;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    border-radius: 24px;
+    border: 1.5px solid var(--border);
+    background: #fff;
+    font-size: 14px; font-weight: 500;
+    color: var(--ink-mid);
+    cursor: pointer;
+    transition: all 0.15s;
+    touch-action: manipulation;
+  }
+  .pill:hover { border-color: var(--green-mid); color: var(--green-mid); }
+  .pill.active { background: var(--green-dark); border-color: var(--green-dark); color: #fff; }
+  .pill.tie-pill.active { background: var(--amber); border-color: var(--amber); }
+
+  /* Fields */
+  .field-grid   { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .field-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label {
+    font-size: 12px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--ink-light);
+  }
+  .field .hint { font-size: 11px; color: var(--ink-light); margin-top: 2px; }
+
+  input[type=text], input[type=number], select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 16px;
+    color: var(--ink);
+    background: #fff;
+    outline: none;
+    transition: border-color 0.15s;
+    appearance: none;
+    touch-action: manipulation;
+  }
+  input[type=text]:focus, input[type=number]:focus, select:focus { border-color: var(--green-mid); }
+  input::placeholder { color: #bbb; }
+
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%238a8a84'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.4a.75.75 0 01-1.08 0l-4.25-4.4a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px;
+    padding-right: 36px;
+  }
+
+  .divider { height: 1px; background: var(--border); margin: 18px 0; }
+  .sub-label {
+    font-size: 12px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.07em;
+    color: var(--ink-light);
+    margin-bottom: 12px;
+  }
+
+  .check-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    margin-top: 14px;
+    background: var(--amber-pale);
+    border: 1px solid #f0c878;
+    border-radius: 8px;
+    padding: 10px 14px;
+    cursor: pointer;
+  }
+  .check-row input[type=checkbox] {
+    width: 20px; height: 20px;
+    accent-color: var(--green-dark);
+    margin-top: 1px; flex-shrink: 0; cursor: pointer;
+    touch-action: manipulation;
+  }
+  .check-row span { font-size: 13px; color: var(--ink); line-height: 1.5; }
+  .check-row strong { color: var(--amber); }
+
+  .calc-btn {
+    width: 100%; margin-top: 20px; padding: 15px;
+    background: var(--green-dark); color: #fff;
+    font-size: 16px; font-weight: 700; border: none;
+    border-radius: var(--radius); cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    touch-action: manipulation;
+  }
+  .calc-btn:hover { background: var(--green-mid); }
+  .calc-btn:active { transform: scale(0.99); }
+
+  #results { display: none; margin-top: 20px; }
+  .result-banner { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
+  .result-cards { display: grid; grid-template-columns: 1fr 1fr; }
+  .result-card { padding: 24px 18px; text-align: center; }
+  .result-card.winner { background: var(--win-pale); }
+  .result-card.loser  { background: var(--lose-pale); }
+  .result-card.tie-a, .result-card.tie-b { background: var(--amber-pale); }
+  .result-card + .result-card { border-left: 1px solid var(--border); }
+
+  .rc-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+  .result-card.winner .rc-label { color: var(--win); }
+  .result-card.loser  .rc-label { color: var(--red); }
+  .result-card.tie-a  .rc-label, .result-card.tie-b .rc-label { color: var(--amber); }
+
+  .rc-team { font-size: 18px; font-weight: 700; color: var(--ink); margin-bottom: 10px; word-break: break-word; }
+  .rc-pts  { font-size: 52px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
+  .result-card.winner .rc-pts { color: var(--win); }
+  .result-card.loser  .rc-pts { color: var(--red); }
+  .result-card.tie-a  .rc-pts, .result-card.tie-b .rc-pts { color: var(--amber); }
+  .rc-sub { font-size: 12px; color: var(--ink-light); margin-top: 8px; line-height: 1.5; }
+
+  .result-detail { background: #fff; border-top: 1px solid var(--border); padding: 16px 18px; }
+  .detail-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-light); margin-bottom: 10px; }
+  .detail-row {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; padding: 6px 0;
+    border-bottom: 1px solid #f0ede6; color: var(--ink);
+  }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-row span:last-child { font-weight: 600; }
+  .detail-formula {
+    font-size: 12px; color: var(--ink-light);
+    background: var(--cream); border-radius: 6px;
+    padding: 10px 12px; margin-top: 10px; line-height: 1.6;
+  }
+
+  .error-msg {
+    background: var(--red-pale); border: 1px solid #f0b0aa;
+    color: var(--red); border-radius: 8px;
+    padding: 12px 16px; font-size: 14px;
+    margin-top: 12px; display: none;
+  }
+
+  .reset-btn {
+    display: block; text-align: center; margin-top: 14px;
+    font-size: 13px; color: var(--ink-light);
+    background: none; border: none; cursor: pointer; text-decoration: underline;
+    padding: 10px; touch-action: manipulation;
+  }
+  .reset-btn:hover { color: var(--ink); }
+
+  .info-box {
+    margin-top: 24px;
+    background: var(--green-pale);
+    border: 1px solid #b2e0c8;
+    border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+  .info-box h3 {
+    font-size: 13px; font-weight: 700; color: var(--green-dark);
+    margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .info-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .info-table th { text-align: left; color: var(--green-dark); font-weight: 700; padding: 4px 8px 4px 0; border-bottom: 1px solid #b2e0c8; }
+  .info-table td { padding: 5px 8px 5px 0; color: var(--ink-mid); border-bottom: 1px solid #d8f0e4; vertical-align: top; }
+  .info-table tr:last-child td { border-bottom: none; }
+
+  .hidden { display: none !important; }
+  footer { text-align: center; font-size: 12px; color: var(--ink-light); padding: 40px 16px 0; }
+
+  @media (max-width: 480px) {
+    .field-grid, .field-grid-3 { grid-template-columns: 1fr 1fr; }
+    .field-grid-3 .field:last-child { grid-column: span 2; }
+    .rc-pts { font-size: 40px; }
+    header h1 { font-size: 22px; }
+    .container { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+    .step-body { padding: 16px 14px; }
+    .result-card { padding: 20px 12px; }
+  }
+
+  @media (max-width: 360px) {
+    .field-grid, .field-grid-3 { grid-template-columns: 1fr; }
+    .field-grid-3 .field:last-child { grid-column: span 1; }
+    .result-cards { grid-template-columns: 1fr; }
+    .result-card + .result-card { border-left: none; border-top: 1px solid var(--border); }
+    .pill { font-size: 13px; padding: 9px 14px; }
+    .rc-pts { font-size: 44px; }
+    header h1 { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-badge">ARCL League · 16 overs · 8 players</div>
+  <h1>🏏 Cricket Points Calculator</h1>
+  <p>Calculate match points for both teams instantly</p>
+</header>
+
+<div class="container">
+
+  <!-- Step 1: Team names -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div class="step-title">Enter both team names</div>
+    </div>
+    <div class="step-body">
+      <div class="field-grid">
+        <div class="field">
+          <label>Team A</label>
+          <input type="text" id="name1" placeholder="e.g. Lions" />
+        </div>
+        <div class="field">
+          <label>Team B</label>
+          <input type="text" id="name2" placeholder="e.g. Tigers" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2: Match result — uses real team names -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div class="step-title">Who won?</div>
+    </div>
+    <div class="step-body">
+      <div class="pill-group" id="result-pills">
+        <button class="pill active" id="pill-win1" data-val="win1">Team A won</button>
+        <button class="pill"        id="pill-win2" data-val="win2">Team B won</button>
+        <button class="pill tie-pill" data-val="tie">It was a tie</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 3: Match details (hidden for tie) -->
+  <div class="step" id="scores-step">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div class="step-title">Match details</div>
+    </div>
+    <div class="step-body">
+
+      <div class="sub-label">Who batted first?</div>
+      <div class="pill-group" id="bat-pills">
+        <button class="pill active" id="bat-pill-winner" data-val="winner">Winner batted first</button>
+        <button class="pill"        id="bat-pill-loser"  data-val="loser">Loser batted first</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- WINNER BATTED FIRST -->
+      <div id="winner-first-section">
+        <div class="sub-label" id="wf-winner-label">Winner's innings (batted first)</div>
+        <div class="field-grid">
+          <div class="field">
+            <label>Runs scored</label>
+            <input type="number" id="wf-w-runs" placeholder="e.g. 130" min="0" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label>Overs faced</label>
+            <input type="number" id="wf-w-overs" placeholder="16" min="0" max="16" step="0.1" inputmode="decimal" />
+            <div class="hint">Leave blank if full 16 overs</div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="sub-label" id="wf-loser-label">Loser's innings (chased)</div>
+        <div class="field-grid">
+          <div class="field">
+            <label>Runs scored</label>
+            <input type="number" id="wf-l-runs" placeholder="e.g. 90" min="0" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label id="wf-wickets-label">Wickets taken by loser</label>
+            <input type="number" id="wf-wickets" placeholder="0 – 8" min="0" max="8" inputmode="numeric" />
+            <div class="hint">Wickets the losing team took when they bowled</div>
+          </div>
+        </div>
+        <label class="check-row" for="wf-allout">
+          <input type="checkbox" id="wf-allout" />
+          <span><strong>Winner had fewer than 8 players and was all out?</strong> Tick this and the losing team automatically gets maximum bowling points (5), regardless of wickets taken.</span>
+        </label>
+      </div>
+
+      <!-- LOSER BATTED FIRST -->
+      <div id="loser-first-section" class="hidden">
+        <div class="sub-label" id="lf-loser-label">Loser's innings (batted first)</div>
+        <div class="field-grid-3">
+          <div class="field">
+            <label>Runs scored</label>
+            <input type="number" id="lf-l-runs" placeholder="e.g. 90" min="0" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label>Overs faced</label>
+            <input type="number" id="lf-l-overs" placeholder="e.g. 14.3" min="0" max="16" step="0.1" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label>Were they all out?</label>
+            <select id="lf-allout-overs">
+              <option value="no">Not all out</option>
+              <option value="yes">All out</option>
+            </select>
+            <div class="hint">Affects run rate calc</div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="sub-label" id="lf-winner-label">Winner's innings (chased)</div>
+        <div class="field-grid">
+          <div class="field">
+            <label>Runs scored</label>
+            <input type="number" id="lf-w-runs" placeholder="e.g. 130" min="0" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label>Overs taken to win</label>
+            <input type="number" id="lf-w-overs" placeholder="e.g. 12.1" min="0" max="16" step="0.1" inputmode="decimal" />
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="field" style="max-width:280px">
+          <label id="lf-wickets-label">Wickets taken by loser</label>
+          <input type="number" id="lf-wickets" placeholder="0 – 8" min="0" max="8" inputmode="numeric" />
+          <div class="hint">Wickets the losing team took when they bowled</div>
+        </div>
+        <label class="check-row" for="lf-allout-check">
+          <input type="checkbox" id="lf-allout-check" />
+          <span><strong>Winner had fewer than 8 players and was all out?</strong> The losing team automatically gets maximum bowling points (5).</span>
+        </label>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="error-msg" id="error-msg"></div>
+  <button class="calc-btn" id="calc-btn">Calculate Points →</button>
+
+  <!-- Results -->
+  <div id="results">
+    <div class="result-banner">
+      <div class="result-cards" id="result-cards"></div>
+      <div class="result-detail" id="result-detail"></div>
+    </div>
+    <button class="reset-btn" id="reset-btn">← Start a new match</button>
+  </div>
+
+  <!-- Quick reference -->
+  <div class="info-box">
+    <h3>Quick reference — how points work</h3>
+    <table class="info-table">
+      <tr><th>Situation</th><th>Points</th></tr>
+      <tr><td>Win</td><td>20 base + leftover bonus (max 30 total)</td></tr>
+      <tr><td>Loss</td><td>Up to 10 bonus points (batting + bowling, 5 each)</td></tr>
+      <tr><td>Tie</td><td>15 points each, no bonus</td></tr>
+      <tr><td>Loser chased (batted 2nd) — batting pts</td><td>Based on % of winner's score: &gt;90%=5, &gt;80%=4, &gt;70%=3, &gt;60%=2, &gt;50%=1</td></tr>
+      <tr><td>Loser batted 1st — batting pts</td><td>Same thresholds but using run rates</td></tr>
+      <tr><td>Bowling pts</td><td>1 wkt=1, 3 wkts=2, 5 wkts=3, 6 wkts=4, 7+ wkts=5</td></tr>
+      <tr><td>All out with &lt;8 players</td><td>Winner auto-gets 5 bowling pts</td></tr>
+    </table>
+  </div>
+
+  <footer>ARCL Cricket League · Points Calculator · 16 overs, 8 players per side</footer>
+</div>
+
+<script>
+  const MAX_OVERS = 16;
+  let resultMode = 'win1';
+  let batFirst = 'winner';
+
+  function t1() { return document.getElementById('name1').value.trim() || 'Team A'; }
+  function t2() { return document.getElementById('name2').value.trim() || 'Team B'; }
+
+  function onNameChange() {
+    document.getElementById('pill-win1').textContent = t1() + ' won';
+    document.getElementById('pill-win2').textContent = t2() + ' won';
+    document.getElementById('bat-pill-winner').textContent = getWinner() + ' batted first';
+    document.getElementById('bat-pill-loser').textContent  = getLoser()  + ' batted first';
+    updateSubLabels();
+    hideResults();
+  }
+
+  function setResult(val) {
+    resultMode = val;
+    document.querySelectorAll('#result-pills .pill').forEach(p => p.classList.toggle('active', p.dataset.val === val));
+    const isTie = val === 'tie';
+    document.getElementById('scores-step').classList.toggle('hidden', isTie);
+    updateSubLabels();
+    hideResults();
+  }
+
+  function setBatFirst(val) {
+    batFirst = val;
+    document.querySelectorAll('#bat-pills .pill').forEach(p => p.classList.toggle('active', p.dataset.val === val));
+    document.getElementById('winner-first-section').classList.toggle('hidden', val !== 'winner');
+    document.getElementById('loser-first-section').classList.toggle('hidden', val !== 'loser');
+    updateSubLabels();
+    hideResults();
+  }
+
+  function getWinner() { return resultMode === 'win2' ? t2() : t1(); }
+  function getLoser()  { return resultMode === 'win2' ? t1() : t2(); }
+
+  function updateSubLabels() {
+    const w = getWinner(), l = getLoser();
+    document.getElementById('bat-pill-winner').textContent = w + ' batted first';
+    document.getElementById('bat-pill-loser').textContent  = l + ' batted first';
+    if (batFirst === 'winner') {
+      document.getElementById('wf-winner-label').textContent = w + "'s innings (batted first)";
+      document.getElementById('wf-loser-label').textContent  = l + "'s innings (chased)";
+    } else {
+      document.getElementById('lf-loser-label').textContent  = l + "'s innings (batted first)";
+      document.getElementById('lf-winner-label').textContent = w + "'s innings (chased)";
+    }
+  }
+
+  function n(id)   { return document.getElementById(id).value.trim(); }
+  function num(id) { return parseFloat(document.getElementById(id).value) || 0; }
+  function intv(id){ return parseInt(document.getElementById(id).value) || 0; }
+  function chk(id) { return document.getElementById(id).checked; }
+
+  function parseBalls(overs) {
+    const full = Math.floor(overs);
+    const partial = Math.round((overs - full) * 10);
+    return full * 6 + Math.min(partial, 5);
+  }
+
+  function batPtsFromPct(loserVal, winnerVal) {
+    if (!winnerVal) return 0;
+    const p = loserVal / winnerVal;
+    if (p > 0.9) return 5;
+    if (p > 0.8) return 4;
+    if (p > 0.7) return 3;
+    if (p > 0.6) return 2;
+    if (p > 0.5) return 1;
+    return 0;
+  }
+
+  function bowlPts(wickets, allOut) {
+    if (allOut) return 5;
+    if (wickets >= 7) return 5;
+    if (wickets >= 6) return 4;
+    if (wickets >= 5) return 3;
+    if (wickets >= 3) return 2;
+    if (wickets >= 1) return 1;
+    return 0;
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('error-msg');
+    el.textContent = msg; el.style.display = 'block';
+  }
+  function clearError() { document.getElementById('error-msg').style.display = 'none'; }
+  function hideResults() { document.getElementById('results').style.display = 'none'; clearError(); }
+
+  function calculate() {
+    clearError();
+    document.getElementById('results').style.display = 'none';
+
+    const winner = getWinner();
+    const loser  = getLoser();
+
+    if (resultMode === 'tie') {
+      showTie(t1(), t2()); return;
+    }
+
+    let bPts = 0, wkPts = 0, notes = [], formula = '';
+
+    if (batFirst === 'winner') {
+      const wRuns  = num('wf-w-runs');
+      const lRuns  = num('wf-l-runs');
+      const wickets = intv('wf-wickets');
+      const allOut  = chk('wf-allout');
+
+      if (!wRuns) { showError('Please enter ' + winner + "'s runs."); return; }
+
+      const pct = wRuns > 0 ? (lRuns / wRuns * 100).toFixed(1) : 0;
+      bPts  = batPtsFromPct(lRuns, wRuns);
+      wkPts = bowlPts(wickets, allOut);
+
+      notes = [
+        { label: winner + ' runs', val: wRuns },
+        { label: loser  + ' runs', val: lRuns },
+        { label: 'Score ratio',    val: pct + '%' },
+        { label: 'Batting points (loser)', val: bPts + ' / 5' },
+        { label: 'Wickets taken by ' + loser, val: allOut ? wickets + ' (all-out rule applies)' : wickets },
+        { label: 'Bowling points (loser)', val: wkPts + ' / 5' },
+      ];
+      formula = loser + ' scored ' + pct + '% of ' + winner + "'s " + wRuns + ' runs → ' + bPts + ' batting pt' + (bPts!==1?'s':'') + '. ' +
+        (allOut ? winner + ' all out with <8 players → ' + loser + ' gets 5 bowling pts.' : loser + ' took ' + wickets + ' wicket' + (wickets!==1?'s':'') + ' → ' + wkPts + ' bowling pt' + (wkPts!==1?'s':'') + '.');
+
+    } else {
+      const lRuns    = num('lf-l-runs');
+      const lOversRaw= num('lf-l-overs') || MAX_OVERS;
+      const isAllOut = document.getElementById('lf-allout-overs').value === 'yes';
+      const wRuns    = num('lf-w-runs');
+      const wOvers   = num('lf-w-overs') || MAX_OVERS;
+      const wickets  = intv('lf-wickets');
+      const allOut   = chk('lf-allout-check');
+
+      if (!lRuns && lRuns !== 0) { showError('Please enter ' + loser + "'s runs."); return; }
+      if (!wRuns) { showError('Please enter ' + winner + "'s runs."); return; }
+
+      const lEffOvers = isAllOut ? MAX_OVERS : lOversRaw;
+      const lBalls = parseBalls(lEffOvers);
+      const wBalls = parseBalls(wOvers);
+      const lRR = lBalls > 0 ? lRuns / lBalls * 6 : 0;
+      const wRR = wBalls > 0 ? wRuns / wBalls * 6 : 0;
+      const pct = wRR > 0 ? (lRR / wRR * 100).toFixed(1) : 0;
+
+      bPts  = batPtsFromPct(lRR, wRR);
+      wkPts = bowlPts(wickets, allOut);
+
+      notes = [
+        { label: loser  + ' runs',     val: lRuns + ' in ' + lOversRaw + ' ov' + (isAllOut ? ' (all out — using ' + MAX_OVERS + ' ov for RR)' : '') },
+        { label: loser  + ' run rate', val: lRR.toFixed(2) + ' rpo' },
+        { label: winner + ' runs',     val: wRuns + ' in ' + wOvers + ' ov' },
+        { label: winner + ' run rate', val: wRR.toFixed(2) + ' rpo' },
+        { label: 'Run rate ratio',     val: pct + '%' },
+        { label: 'Batting points',     val: bPts + ' / 5' },
+        { label: 'Wickets taken',      val: allOut ? wickets + ' (all-out rule applies)' : wickets },
+        { label: 'Bowling points',     val: wkPts + ' / 5' },
+      ];
+      formula = loser + ' RR ' + lRR.toFixed(2) + ' vs ' + winner + ' RR ' + wRR.toFixed(2) + ' (' + pct + '%) → ' + bPts + ' batting pt' + (bPts!==1?'s':'') + '. ' +
+        (allOut ? 'All-out rule → 5 bowling pts.' : wickets + ' wicket' + (wickets!==1?'s':'') + ' → ' + wkPts + ' bowling pt' + (wkPts!==1?'s':'') + '.');
+    }
+
+    const loserTotal  = Math.min(bPts + wkPts, 10);
+    const winnerTotal = 20 + (10 - loserTotal);
+
+    notes.push({ label: 'Bonus points for ' + loser, val: bPts + ' + ' + wkPts + ' = ' + loserTotal + ' / 10' });
+    notes.push({ label: winner + ' total',            val: '20 + (10 − ' + loserTotal + ') = ' + winnerTotal });
+    notes.push({ label: loser  + ' total',            val: loserTotal });
+
+    showWin(winner, winnerTotal, loser, loserTotal, bPts, wkPts, notes, formula);
+  }
+
+  function showWin(winner, wPts, loser, lPts, bPts, wkPts, notes, formula) {
+    document.getElementById('result-cards').innerHTML = `
+      <div class="result-card winner">
+        <div class="rc-label">🏆 Winner</div>
+        <div class="rc-team">${winner}</div>
+        <div class="rc-pts">${wPts}</div>
+        <div class="rc-sub">20 base + ${10 - lPts} bonus pts</div>
+      </div>
+      <div class="result-card loser">
+        <div class="rc-label">Match points</div>
+        <div class="rc-team">${loser}</div>
+        <div class="rc-pts">${lPts}</div>
+        <div class="rc-sub">${bPts} batting + ${wkPts} bowling</div>
+      </div>`;
+    const rows = notes.map(r => `<div class="detail-row"><span>${r.label}</span><span>${r.val}</span></div>`).join('');
+    document.getElementById('result-detail').innerHTML = `
+      <div class="detail-title">Breakdown</div>${rows}
+      <div class="detail-formula">${formula}</div>`;
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function showTie(ta, tb) {
+    document.getElementById('result-cards').innerHTML = `
+      <div class="result-card tie-a">
+        <div class="rc-label">🤝 Tie</div>
+        <div class="rc-team">${ta}</div>
+        <div class="rc-pts">15</div>
+        <div class="rc-sub">No bonus points</div>
+      </div>
+      <div class="result-card tie-b">
+        <div class="rc-label">🤝 Tie</div>
+        <div class="rc-team">${tb}</div>
+        <div class="rc-pts">15</div>
+        <div class="rc-sub">No bonus points</div>
+      </div>`;
+    document.getElementById('result-detail').innerHTML = `
+      <div class="detail-title">Tie result</div>
+      <div class="detail-row"><span>Both teams receive</span><span>15 points each</span></div>
+      <div class="detail-row"><span>Bonus points</span><span>Not awarded in a tie</span></div>
+      <div class="detail-formula">In the event of a tie, both teams receive 15 points and no bonus points are calculated.</div>`;
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function resetForm() {
+    document.getElementById('results').style.display = 'none';
+    clearError();
+    document.querySelectorAll('input[type=text], input[type=number]').forEach(i => i.value = '');
+    document.querySelectorAll('input[type=checkbox]').forEach(i => i.checked = false);
+    document.getElementById('lf-allout-overs').value = 'no';
+    onNameChange();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Wire up event listeners (avoids inline on* attributes for broader compatibility)
+  document.getElementById('name1').addEventListener('input', onNameChange);
+  document.getElementById('name2').addEventListener('input', onNameChange);
+
+  document.querySelectorAll('#result-pills .pill').forEach(p => {
+    p.addEventListener('click', () => setResult(p.dataset.val));
+  });
+
+  document.querySelectorAll('#bat-pills .pill').forEach(p => {
+    p.addEventListener('click', () => setBatFirst(p.dataset.val));
+  });
+
+  document.getElementById('calc-btn').addEventListener('click', calculate);
+  document.getElementById('reset-btn').addEventListener('click', resetForm);
+
+  // Init pill labels
+  onNameChange();
+</script>
+</body>
+</html>
