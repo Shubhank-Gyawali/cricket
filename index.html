@@ -273,6 +273,29 @@
   .hidden { display: none !important; }
   footer { text-align: center; font-size: 12px; color: var(--ink-light); padding: 40px 16px 0; }
 
+  .tc-table-wrap { margin: 12px 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .tc-table { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+  .tc-table th {
+    background: var(--green-dark); color: #fff; font-weight: 700;
+    padding: 8px 4px; text-align: center; line-height: 1.25;
+  }
+  .tc-table td { padding: 8px 4px; text-align: center; border-bottom: 1px solid var(--border); word-break: break-word; }
+  .tc-table tr:last-child td { border-bottom: none; }
+  .tc-table tr:nth-child(even) td { background: var(--green-pale); }
+  .tc-table td.tc-ok { color: var(--green-dark); font-weight: 700; }
+  .tc-table td.tc-no { color: #c0392b; font-weight: 700; }
+  .tc-table td.tc-any { color: var(--green-dark); font-weight: 600; }
+
+  .tc-banner {
+    border-radius: var(--radius); padding: 16px 18px; margin: 14px 0;
+    font-size: 14px; line-height: 1.6; color: var(--ink);
+  }
+  .tc-banner.win   { background: var(--green-pale); border: 1px solid #b2e0c8; }
+  .tc-banner.tie   { background: #fff7e0; border: 1px solid #f0dca0; }
+  .tc-banner.lose  { background: #fdecea; border: 1px solid #f0b0aa; }
+  .tc-banner.bad   { background: #fdecea; border: 1px solid #f0b0aa; }
+  .tc-banner strong { color: var(--green-dark); }
+
   @media (max-width: 480px) {
     .field-grid, .field-grid-3 { grid-template-columns: 1fr 1fr; }
     .field-grid-3 .field:last-child { grid-column: span 2; }
@@ -296,6 +319,12 @@
 </head>
 <body>
 
+<noscript>
+  <div style="background:#fdecea;color:#c0392b;padding:14px 18px;text-align:center;font-family:sans-serif;font-size:14px;border-bottom:1px solid #f0b0aa;">
+    ⚠️ This calculator needs JavaScript to work. Please open this file in your phone's browser (Safari/Chrome) instead of an in-app preview.
+  </div>
+</noscript>
+
 <header>
   <div class="header-badge">ARCL League · 16 overs · 8 players</div>
   <h1>🏏 Cricket Points Calculator</h1>
@@ -303,6 +332,14 @@
 </header>
 
 <div class="container">
+
+  <!-- Mode toggle -->
+  <div class="pill-group" id="mode-pills" style="margin-bottom: 18px;">
+    <button class="pill active" id="mode-pill-points" data-val="points">🧮 Points Calculator</button>
+    <button class="pill"        id="mode-pill-target" data-val="target">🎯 Target Calculator</button>
+  </div>
+
+  <div id="mode-points">
 
   <!-- Step 1: Team names -->
   <div class="step">
@@ -448,20 +485,88 @@
     <button class="reset-btn" id="reset-btn">← Start a new match</button>
   </div>
 
-  <!-- Quick reference -->
-  <div class="info-box">
-    <h3>Quick reference — how points work</h3>
-    <table class="info-table">
-      <tr><th>Situation</th><th>Points</th></tr>
-      <tr><td>Win</td><td>20 base + leftover bonus (max 30 total)</td></tr>
-      <tr><td>Loss</td><td>Up to 10 bonus points (batting + bowling, 5 each)</td></tr>
-      <tr><td>Tie</td><td>15 points each, no bonus</td></tr>
-      <tr><td>Loser chased (batted 2nd) — batting pts</td><td>Based on % of winner's score: &gt;90%=5, &gt;80%=4, &gt;70%=3, &gt;60%=2, &gt;50%=1</td></tr>
-      <tr><td>Loser batted 1st — batting pts</td><td>Same thresholds but using run rates</td></tr>
-      <tr><td>Bowling pts</td><td>1 wkt=1, 3 wkts=2, 5 wkts=3, 6 wkts=4, 7+ wkts=5</td></tr>
-      <tr><td>All out with &lt;8 players</td><td>Winner auto-gets 5 bowling pts</td></tr>
-    </table>
-  </div>
+  </div><!-- /mode-points -->
+
+  <!-- ================= TARGET CALCULATOR ================= -->
+  <div id="mode-target" class="hidden">
+
+    <div class="step">
+      <div class="step-header">
+        <div class="step-num">1</div>
+        <div class="step-title">First innings (already played)</div>
+      </div>
+      <div class="step-body">
+        <div class="field-grid">
+          <div class="field">
+            <label>Team that batted first</label>
+            <input type="text" id="tc-name1" placeholder="e.g. Lions" />
+          </div>
+          <div class="field">
+            <label>Chasing team</label>
+            <input type="text" id="tc-name2" placeholder="e.g. Tigers" />
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="field-grid-3">
+          <div class="field">
+            <label id="tc-runs-label">Runs scored</label>
+            <input type="number" id="tc-runs" placeholder="e.g. 104" min="0" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label>Overs faced</label>
+            <input type="number" id="tc-overs" placeholder="16" min="0" max="16" step="0.1" inputmode="decimal" />
+            <div class="hint">Leave blank if full 16 overs</div>
+          </div>
+          <div class="field">
+            <label>All out?</label>
+            <select id="tc-allout">
+              <option value="no">Not all out</option>
+              <option value="yes">All out</option>
+            </select>
+            <div class="hint">Affects run rate calc</div>
+          </div>
+        </div>
+        <div class="field" style="max-width:280px">
+          <label id="tc-wickets-label">Their wickets lost while batting</label>
+          <input type="number" id="tc-wickets" placeholder="0 – 8" min="0" max="8" inputmode="numeric" />
+          <div class="hint">Used if the chasing team ends up losing (it sets their bowling points)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header">
+        <div class="step-num">2</div>
+        <div class="step-title">Target points for the chasing team</div>
+      </div>
+      <div class="step-body">
+        <div class="field" style="max-width:200px">
+          <label id="tc-target-label">At least how many points?</label>
+          <input type="number" id="tc-target" placeholder="e.g. 23" min="0" max="30" inputmode="numeric" />
+          <div class="hint">0 – 30</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="error-msg" id="tc-error-msg"></div>
+    <button class="calc-btn" id="tc-calc-btn">Work it out →</button>
+
+    <div id="tc-results" class="hidden">
+      <div class="detail-title" id="tc-headline" style="font-size:16px; margin-bottom:10px;"></div>
+      <div id="tc-body"></div>
+      <button class="reset-btn" id="tc-reset-btn">← Start a new target</button>
+    </div>
+
+    <div class="info-box">
+      <h3>How this works</h3>
+      <p style="font-size:13px; color:var(--ink-mid); line-height:1.6;">
+        If the target is 20–30, the chasing team must <strong>win</strong> — the table shows, for each number of wickets they might lose, the latest over by which they need to reach the target score to still hit the points goal.
+        If the target is 15, it's a <strong>tie</strong> (must match the first innings score exactly). If the target is 0–10, the chasing team can <strong>lose</strong> and still get there based on their final score and the wickets they already took bowling.
+        Totals of 11–14 or 16–19 are impossible — match points only land on 0–10 (loss), 15 (tie), or 20–30 (win).
+      </p>
+    </div>
+
+  </div><!-- /mode-target -->
 
   <footer>ARCL Cricket League · Points Calculator · 16 overs, 8 players per side</footer>
 </div>
@@ -707,6 +812,173 @@
 
   document.getElementById('calc-btn').addEventListener('click', calculate);
   document.getElementById('reset-btn').addEventListener('click', resetForm);
+
+  // ================= MODE TOGGLE =================
+  document.querySelectorAll('#mode-pills .pill').forEach(p => {
+    p.addEventListener('click', () => {
+      document.querySelectorAll('#mode-pills .pill').forEach(x => x.classList.toggle('active', x === p));
+      document.getElementById('mode-points').classList.toggle('hidden', p.dataset.val !== 'points');
+      document.getElementById('mode-target').classList.toggle('hidden', p.dataset.val !== 'target');
+    });
+  });
+
+  // ================= TARGET CALCULATOR =================
+  function tcT1() { return document.getElementById('tc-name1').value.trim() || 'Team A'; }
+  function tcT2() { return document.getElementById('tc-name2').value.trim() || 'Team B'; }
+
+  function tcOnNameChange() {
+    document.getElementById('tc-runs-label').textContent    = tcT1() + "'s runs scored";
+    document.getElementById('tc-wickets-label').textContent = tcT1() + "'s wickets lost while batting";
+    document.getElementById('tc-target-label').textContent  = 'At least how many points for ' + tcT2() + '?';
+  }
+
+  function tcShowError(msg) {
+    const el = document.getElementById('tc-error-msg');
+    el.textContent = msg; el.style.display = 'block';
+  }
+  function tcClearError() { document.getElementById('tc-error-msg').style.display = 'none'; }
+
+  // balls -> "overs.balls" display, e.g. 87 -> "14.3"
+  function oversLabel(balls) {
+    return Math.floor(balls / 6) + '.' + (balls % 6);
+  }
+
+  function tcCalculate() {
+    tcClearError();
+    document.getElementById('tc-results').classList.add('hidden');
+
+    const t1 = tcT1(), t2 = tcT2();
+
+    if (n('tc-runs') === '')   { tcShowError('Please enter ' + t1 + "'s runs scored."); return; }
+    if (n('tc-target') === '') { tcShowError('Please enter a target points value (0–30).'); return; }
+
+    const runs       = num('tc-runs');
+    const oversRaw   = num('tc-overs') || MAX_OVERS;
+    const isAllOut   = document.getElementById('tc-allout').value === 'yes';
+    const wicketsLost = intv('tc-wickets');
+    const target     = num('tc-target');
+
+    if (target < 0 || target > 30 || target % 1 !== 0) {
+      tcShowError('Target points must be a whole number between 0 and 30.'); return;
+    }
+
+    const effOvers = isAllOut ? MAX_OVERS : oversRaw;
+    const aBalls = parseBalls(effOvers);
+    const aRR = aBalls > 0 ? runs / aBalls * 6 : 0;
+
+    let headline = '', bodyHtml = '';
+
+    if (target >= 20) {
+      // ---- Chasing team must WIN ----
+      const requiredBonusA = 30 - target; // 0..10
+      const targetRuns = runs + 1;
+      headline = '🏆 ' + t2 + ' need to WIN to reach ' + target + '+ points. Here\'s what that takes:';
+
+      let rows = '';
+      for (let w = 0; w <= 7; w++) {
+        const wpA = bowlPts(w, false);
+        let bpCell, overCell;
+        if (wpA > requiredBonusA) {
+          bpCell = '—';
+          overCell = '<span class="tc-no">Not possible</span>';
+        } else {
+          const allowedBp = requiredBonusA - wpA;
+          if (allowedBp >= 5 || aRR <= 0) {
+            bpCell = '5 (no limit)';
+            overCell = '<span class="tc-any">Any time (\u226416.0)</span>';
+          } else {
+            const threshold = (allowedBp + 5) / 10;
+            const requiredBalls = Math.floor(targetRuns * 6 * threshold / aRR);
+            if (requiredBalls >= 96) {
+              bpCell = allowedBp + ' (no limit)';
+              overCell = '<span class="tc-any">Any time (\u226416.0)</span>';
+            } else {
+              bpCell = allowedBp;
+              overCell = '<span class="tc-ok">By over ' + oversLabel(requiredBalls) + '</span>';
+            }
+          }
+        }
+        rows += '<tr><td>' + w + '</td><td>' + wpA + '</td><td>' + bpCell + '</td><td>' + overCell + '</td></tr>';
+      }
+
+      bodyHtml = '' +
+        '<div class="tc-banner win">' +
+          t2 + ' need at least <strong>' + targetRuns + '</strong> run' + (targetRuns !== 1 ? 's' : '') +
+          ' to win (one more than ' + t1 + "'s " + runs + '). ' +
+          'A win is worth 20 + (10 \u2212 ' + t1 + "'s bonus), so to reach " + target + '+, ' + t1 + "'s combined " +
+          'batting + bowling bonus must be <strong>' + requiredBonusA + ' or less</strong>. ' +
+          t1 + "'s run rate was <strong>" + aRR.toFixed(2) + '</strong> runs/over.' +
+        '</div>' +
+        '<div class="tc-table-wrap"><table class="tc-table">' +
+          '<tr><th>Wickets<br>lost</th><th>' + t1 + ' bowling pts</th><th>Max ' + t1 + ' batting</th><th>' + t2 + ' finish by</th></tr>' +
+          rows +
+        '</table></div>' +
+        '<div class="hint" style="margin-top:6px;">Deadlines assume ' + t2 + ' win by the smallest possible margin (' + targetRuns + ' runs). Scoring more runs gives extra breathing room on time. This doesn\'t account for the separate "all out with fewer than 8 players" bonus rule.</div>';
+
+    } else if (target === 15) {
+      // ---- TIE ----
+      headline = '\uD83E\uDD1D A tie gets both teams 15 points.';
+      bodyHtml = '<div class="tc-banner tie">' + t2 + ' need to score exactly <strong>' + runs + '</strong> run' + (runs !== 1 ? 's' : '') +
+        ' (the same as ' + t1 + ') to tie. Overs taken and wickets lost don\'t change the points in a tie.</div>';
+
+    } else if (target > 10 && target < 15) {
+      headline = 'Not achievable';
+      bodyHtml = '<div class="tc-banner bad">A total of ' + target + ' points isn\'t possible. Losing teams get 0\u201310 points, a tie gets 15, and winning teams get 20\u201330 \u2014 there\'s nothing in between.</div>';
+
+    } else if (target > 15 && target < 20) {
+      headline = 'Not achievable';
+      bodyHtml = '<div class="tc-banner bad">A total of ' + target + ' points isn\'t possible. Winning teams get 20\u201330 points, a tie gets 15, and there\'s nothing in between.</div>';
+
+    } else {
+      // ---- target 0..10: chasing team can LOSE ----
+      const wpB = bowlPts(wicketsLost, false);
+      if (target <= wpB) {
+        headline = '\u2705 Already covered';
+        bodyHtml = '<div class="tc-banner win">As long as ' + t2 + " don't win, they'll get at least <strong>" + wpB + '</strong> bowling point' + (wpB !== 1 ? 's' : '') +
+          ' just from the ' + wicketsLost + ' wicket' + (wicketsLost !== 1 ? 's' : '') + ' they took bowling \u2014 that already meets a target of ' + target + ', regardless of their batting.</div>';
+      } else {
+        const requiredBp = target - wpB; // 1..10
+        if (requiredBp > 5) {
+          headline = 'Not possible while losing';
+          bodyHtml = '<div class="tc-banner bad">Even with the maximum 5 batting points, ' + t2 + ' could only reach ' + (wpB + 5) + ' points while losing \u2014 short of ' + target + '.</div>';
+        } else {
+          const ratioThreshold = (requiredBp + 4) / 10;
+          const minRuns = Math.floor(runs * ratioThreshold) + 1;
+          if (minRuns >= runs) {
+            headline = 'Not really possible while losing';
+            bodyHtml = '<div class="tc-banner bad">To pick up ' + requiredBp + ' batting point(s) on top of ' + wpB + ' bowling point(s), ' + t2 +
+              ' would need to score at least ' + minRuns + ' run' + (minRuns !== 1 ? 's' : '') + ' \u2014 but that\'s ' + (minRuns > runs ? 'more than' : 'equal to') + ' ' + t1 + "'s " + runs +
+              ', which would mean a tie or a win instead of a loss.</div>';
+          } else {
+            headline = '\uD83D\uDCC9 ' + t2 + ' can still lose and reach ' + target + '+ points';
+            bodyHtml = '<div class="tc-banner lose">' + t2 + ' already have <strong>' + wpB + '</strong> bowling point' + (wpB !== 1 ? 's' : '') + ' locked in (from the ' + wicketsLost + ' wicket' + (wicketsLost !== 1 ? 's' : '') + ' they took bowling). ' +
+              'To add ' + requiredBp + ' batting point(s) and reach ' + target + ' total, ' + t2 + ' need to score at least <strong>' + minRuns + '</strong> run' + (minRuns !== 1 ? 's' : '') +
+              ' \u2014 i.e. somewhere from ' + minRuns + ' to ' + (runs - 1) + ' run' + ((runs - 1) !== 1 ? 's' : '') + ' (still fewer than ' + t1 + "'s " + runs + ').</div>';
+          }
+        }
+      }
+    }
+
+    document.getElementById('tc-headline').textContent = headline;
+    document.getElementById('tc-body').innerHTML = bodyHtml;
+    document.getElementById('tc-results').classList.remove('hidden');
+    document.getElementById('tc-results').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function tcReset() {
+    document.getElementById('tc-results').classList.add('hidden');
+    tcClearError();
+    ['tc-name1','tc-name2','tc-runs','tc-overs','tc-wickets','tc-target'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('tc-allout').value = 'no';
+    tcOnNameChange();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  document.getElementById('tc-name1').addEventListener('input', tcOnNameChange);
+  document.getElementById('tc-name2').addEventListener('input', tcOnNameChange);
+  document.getElementById('tc-calc-btn').addEventListener('click', tcCalculate);
+  document.getElementById('tc-reset-btn').addEventListener('click', tcReset);
+  tcOnNameChange();
 
   // Init pill labels
   onNameChange();
